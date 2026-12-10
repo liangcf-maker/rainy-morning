@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>出門前的三分鐘 · Three Minutes Before Leaving</title>
+  <style>
+    /* ==========================================================================
+       1. Design Tokens & Theme Variables (100% Offline-Ready, Zero External Deps)
+       ========================================================================== */
+    :root {
+      --bg-deep: #0f172a;
+      --bg-mid: #1e293b;
+      --bg-soft: #273549;
+      --surface-glass: rgba(15, 23, 42, 0.78);
+      --surface-card: rgba(30, 41, 59, 0.72);
+      --surface-card-hover: rgba(51, 65, 85, 0.85);
+      --border-subtle: rgba(148, 163, 184, 0.22);
+      --border-bright: rgba(226, 232, 240, 0.4);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent-blue: #60a5fa;
+      --accent-indigo: #818cf8;
+      --accent-amber: #fbbf24;
+      --accent-amber-soft: rgba(251, 191, 36, 0.18);
+      --accent-rose: #fb7185;
+      --accent-emerald: #34d399;
+
+      /* Choice Type Colors */
+      --color-a: #f87171;
+      --color-a-bg: rgba(248, 113, 113, 0.16);
+      --color-b: #fbbf24;
+      --color-b-bg: rgba(251, 191, 36, 0.16);
+      --color-c: #34d399;
+      --color-c-bg: rgba(52, 211, 153, 0.16);
+
+      --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "STSong", Georgia, serif;
+      --font-sans: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-soft: 0 18px 45px rgba(2, 6, 23, 0.45);
+      --transition-smooth: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Warm dawn override for Ending C */
+    body.mood-warm {
+      --bg-deep: #1e1b2e;
+      --bg-mid: #2d2638;
+    }
+
+    /* Melancholic rain override for Ending A & B */
+    body.mood-somber {
+      --bg-deep: #090e1a;
+      --bg-mid: #131d31;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background: radial-gradient(circle at 50% 0%, var(--bg-mid) 0%, var(--bg-deep) 75%);
+      overflow-x: hidden;
+      transition: background 1.2s ease;
+    }
+
+    /* Animated Rain Canvas */
+    #rain-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+      transition: opacity 1s ease;
+    }
+
+    body.mood-warm #rain-canvas {
+      opacity: 0.25;
+    }
+
+    body.mood-somber #rain-canvas {
+      opacity: 0.85;
+    }
+
+    /* ==========================================================================
+       2. Layout Shell & Top Navigation Bar
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 18px 22px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .home-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      flex-shrink: 0;
+    }
+
+    .home-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .scene-indicator {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .scene-label {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.03em;
+    }
+
+    .progress-track {
+      width: 110px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-amber));
+      border-radius: 99px;
+      transition: width 0.5s ease;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* NCS Bilingual Toggle Pill */
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px;
+      cursor: pointer;
+    }
+
+    .lang-opt {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: var(--transition-smooth);
+      user-select: none;
+    }
+
+    .lang-opt.active {
+      background: var(--text-primary);
+      color: var(--bg-deep);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Subtle Teacher Data Button */
+    .teacher-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      cursor: pointer;
+      opacity: 0.52;
+      transition: var(--transition-smooth);
+    }
+
+    .teacher-btn:hover, .teacher-btn:focus-visible {
+      opacity: 1;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-bright);
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       3. View Containers & Transitions
+       ========================================================================== */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ==========================================================================
+       4. View 1: Cover / Title Screen
+       ========================================================================== */
+    .cover-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 24px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover-illustration {
+      width: 100%;
+      max-width: 440px;
+      height: 200px;
+      margin-bottom: 22px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .cover-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-amber);
+      background: var(--accent-amber-soft);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4.8vw, 3.1rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 20%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .cover-subtitle {
+      font-size: clamp(1rem, 2.2vw, 1.18rem);
+      color: var(--text-secondary);
+      max-width: 540px;
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    /* Role Selector (Dad / Mom) */
+    .role-selector-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 26px;
+    }
+
+    .role-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .role-pills {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .role-pill {
+      padding: 8px 20px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .role-pill.active {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 38px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #0f172a;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.35);
+      transition: var(--transition-smooth);
+      min-height: 52px;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(245, 158, 11, 0.5);
+    }
+
+    .primary-btn:active {
+      transform: translateY(0);
+    }
+
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border-bright);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      font-size: 0.98rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      min-height: 46px;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       5. View 2: Visual Novel Story Stage
+       ========================================================================== */
+    .vn-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Upper Visual Stage (~48-52% height) */
+    .stage-visual {
+      position: relative;
+      flex: 1 1 280px;
+      min-height: 230px;
+      max-height: 420px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      background: #111827;
+    }
+
+    .stage-svg-wrap {
+      width: 100%;
+      height: 100%;
+      transition: opacity 0.55s ease, transform 0.8s ease;
+    }
+
+    .stage-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .stage-caption-pill {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    /* Lower Dialogue & Choices Area */
+    .dialogue-box {
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px 22px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .speaker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .speaker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 15px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: rgba(96, 165, 250, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+
+    .speaker-badge.narrator {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .speaker-badge.warm {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .dialogue-text {
+      font-size: clamp(1.08rem, 2.3vw, 1.32rem);
+      line-height: 1.75;
+      color: var(--text-primary);
+      min-height: 3.4em;
+      letter-spacing: 0.02em;
+    }
+
+    .dialogue-subtext {
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: -6px;
+    }
+
+    /* Choice Buttons */
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.78);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      min-height: 58px;
+    }
+
+    .choice-btn:hover {
+      background: rgba(51, 65, 85, 0.92);
+      border-color: var(--accent-blue);
+      transform: translateX(4px);
+    }
+
+    .choice-btn:active {
+      transform: scale(0.99);
+    }
+
+    .choice-key {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .choice-btn[data-type="A"]:hover .choice-key { background: var(--color-a); color: #0f172a; border-color: var(--color-a); }
+    .choice-btn[data-type="B"]:hover .choice-key { background: var(--color-b); color: #0f172a; border-color: var(--color-b); }
+    .choice-btn[data-type="C"]:hover .choice-key { background: var(--color-c); color: #0f172a; border-color: var(--color-c); }
+
+    .choice-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .choice-speech {
+      font-size: clamp(0.98rem, 2vw, 1.12rem);
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .choice-thought {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      opacity: 0.85;
+      font-style: italic;
+    }
+
+    /* Continue Action Bar (for Reaction & Ending screens) */
+    .continue-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .next-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+      transition: var(--transition-smooth);
+      min-height: 46px;
+    }
+
+    .next-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(59, 130, 246, 0.5);
+    }
+
+    /* Ending Highlight Styling */
+    .ending-quote-box {
+      border-left: 3px solid var(--accent-amber);
+      padding: 6px 0 6px 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.12rem, 2.4vw, 1.38rem);
+      line-height: 1.85;
+      color: #f8fafc;
+    }
+
+    /* ==========================================================================
+       6. View 3: Result Badge & 15-Second Submission Page
+       ========================================================================== */
+    .result-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px 24px 26px;
+      box-shadow: var(--shadow-soft);
+      gap: 18px;
+    }
+
+    .badge-emblem {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge-emblem.type-A {
+      background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.35), rgba(153, 27, 27, 0.45));
+      border: 2px solid var(--color-a);
+    }
+
+    .badge-emblem.type-B {
+      background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.35), rgba(146, 64, 14, 0.45));
+      border: 2px solid var(--color-b);
+    }
+
+    .badge-emblem.type-C {
+      background: radial-gradient(circle at 30% 30%, rgba(52, 211, 153, 0.35), rgba(6, 95, 70, 0.45));
+      border: 2px solid var(--color-c);
+    }
+
+    .badge-kicker {
+      font-size: 0.88rem;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .badge-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 3.8vw, 2.25rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-title.type-A { color: #fca5a5; }
+    .badge-title.type-B { color: #fde68a; }
+    .badge-title.type-C { color: #6ee7b7; }
+
+    .badge-desc {
+      max-width: 580px;
+      font-size: clamp(0.98rem, 2vw, 1.1rem);
+      line-height: 1.75;
+      color: var(--text-secondary);
+    }
+
+    .reflection-box {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      margin: 4px 0;
+    }
+
+    .reflection-label {
+      font-size: 0.82rem;
+      color: var(--accent-amber);
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .reflection-question {
+      font-family: var(--font-serif);
+      font-size: clamp(1.08rem, 2.2vw, 1.25rem);
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    /* Subtle Teacher Shortcut at bottom of Result Page */
+    .teacher-shortcut-bar {
+      margin-top: 14px;
+      padding-top: 14px;
+      width: 100%;
+      max-width: 520px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.22);
+      display: flex;
+      justify-content: center;
+    }
+
+    .class-results-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      background: rgba(96, 165, 250, 0.12);
+      color: #bfdbfe;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .class-results-link:hover {
+      background: rgba(96, 165, 250, 0.24);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       7. View 4: Teacher Class Data Dashboard (Observation Highlight)
+       ========================================================================== */
+    .dashboard-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .dash-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 16px;
+    }
+
+    .dash-title-group h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 3.2vw, 2.05rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+    }
+
+    .dash-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Animated Horizontal Bar Chart */
+    .chart-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bar-row {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      transition: var(--transition-smooth);
+    }
+
+    .bar-row.is-top {
+      background: rgba(251, 191, 36, 0.09);
+      border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.12);
+    }
+
+    .bar-row-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .bar-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bar-pill-tag {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .bar-pill-tag.type-A { background: var(--color-a-bg); color: #fca5a5; }
+    .bar-pill-tag.type-B { background: var(--color-b-bg); color: #fde68a; }
+    .bar-pill-tag.type-C { background: var(--color-c-bg); color: #6ee7b7; }
+
+    .bar-name {
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .top-crown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #0f172a;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .bar-stat-nums {
+      font-size: clamp(1.1rem, 2.2vw, 1.35rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .bar-stat-count {
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 16px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.type-A { background: linear-gradient(90deg, #ef4444, #fca5a5); }
+    .bar-fill.type-B { background: linear-gradient(90deg, #f59e0b, #fde68a); }
+    .bar-fill.type-C { background: linear-gradient(90deg, #10b981, #6ee7b7); }
+
+    /* Class Voices Wall (3 Large Readable Cards) */
+    .voices-heading {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .voices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .voice-card {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .voice-card::before {
+      content: "“";
+      position: absolute;
+      top: -6px;
+      right: 14px;
+      font-family: Georgia, serif;
+      font-size: 4.5rem;
+      color: rgba(255, 255, 255, 0.06);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .voice-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .voice-text {
+      font-size: clamp(1.02rem, 1.8vw, 1.16rem);
+      line-height: 1.72;
+      color: var(--text-primary);
+      flex: 1;
+    }
+
+    .dash-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    /* ==========================================================================
+       8. Teacher Data Configuration Modal
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #131c2e;
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .close-modal-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-modal-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .modal-quick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+    }
+
+    .modal-quick-bar span {
+      font-size: 0.9rem;
+      color: #bfdbfe;
+    }
+
+    .form-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-amber);
+      letter-spacing: 0.04em;
+    }
+
+    .counts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-group label {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .field-input, .field-textarea, .field-select {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .field-input:focus, .field-textarea:focus, .field-select:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .field-textarea {
+      resize: vertical;
+      min-height: 64px;
+      line-height: 1.5;
+    }
+
+    .quote-editor-card {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-editor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .quote-editor-top .field-select {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 14px;
+    }
+
+    .btn-ghost-danger {
+      background: transparent;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .btn-ghost-danger:hover {
+      background: rgba(248, 113, 113, 0.15);
+    }
+
+    .storage-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Custom Toast Notification (No alert/confirm) */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 200;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--accent-amber);
+      color: var(--text-primary);
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* SVG Character Back-Turn Animation */
+    .parent-turn-away {
+      animation: slowTurnAway 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform-origin: center bottom;
+    }
+
+    @keyframes slowTurnAway {
+      0% {
+        transform: translate(0px, 0px) scale(1);
+        opacity: 1;
+      }
+      35% {
+        transform: translate(0px, 2px) scale(0.99);
+        opacity: 0.95;
+      }
+      100% {
+        transform: translate(-18px, 6px) scale(0.91);
+        opacity: 0.72;
+      }
+    }
+
+    .warm-pulse {
+      animation: warmGlow 3.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes warmGlow {
+      from { opacity: 0.65; }
+      to { opacity: 0.95; }
+    }
+
+    /* ==========================================================================
+       9. Responsive Refinements (iPad Portrait/Landscape & Classroom Whiteboard)
+       ========================================================================== */
+    @media (max-width: 820px) {
+      .voices-grid {
+        grid-template-columns: 1fr;
+      }
+      .dashboard-wrap {
+        padding: 20px 18px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 10px 12px 18px;
+      }
+      .top-bar {
+        padding: 8px 12px;
+      }
+      .progress-track {
+        width: 72px;
+      }
+      .teacher-btn-text {
+        display: none;
+      }
+      .counts-grid {
+        grid-template-columns: 1fr;
+      }
+      .dialogue-box {
+        padding: 16px 16px 18px;
+      }
+      .stage-visual {
+        min-height: 195px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Rain Canvas -->
+  <canvas id="rain-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Fixed Utility Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button class="home-icon-btn" id="btn-home" title="回到首頁 / Home" aria-label="Home">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+        </button>
+        <div class="scene-indicator">
+          <span class="scene-label" id="top-scene-label">雨天出門前</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="top-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <!-- Bilingual Toggle for NCS Students -->
+        <div class="lang-toggle" id="btn-lang-toggle" role="button" tabindex="0" aria-label="Switch Language">
+          <span class="lang-opt active" data-lang="zh">繁中</span>
+          <span class="lang-opt" data-lang="en">EN</span>
+        </div>
+
+        <!-- Subtle Teacher Data Button -->
+        <button class="teacher-btn" id="btn-teacher-modal" aria-label="Teacher Data Settings">
+          <span>📊</span>
+          <span class="teacher-btn-text" id="label-teacher-btn">老師數據</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         VIEW 1: COVER SCREEN
+         ====================================================================== -->
+    <main id="view-cover" class="view active">
+      <section class="cover-card">
+        <div class="cover-illustration" id="cover-svg-container" aria-hidden="true"></div>
+
+        <div class="cover-kicker" id="cover-kicker">課前情境體驗 · 1 分鐘互動</div>
+        <h1 class="cover-title" id="cover-title">出門前的三分鐘</h1>
+        <p class="cover-subtitle" id="cover-subtitle">
+          考試週前夕，窗外下著綿綿細雨。你正急著收拾書包出門，耳邊又響起了熟悉而重複的叮嚀……
+        </p>
+
+        <!-- Role Selector: Dad (default) or Mom -->
+        <div class="role-selector-wrap">
+          <span class="role-label" id="cover-role-label">選擇對話角色</span>
+          <div class="role-pills" role="group" aria-label="Parent Role">
+            <button class="role-pill active" data-role="dad" id="role-btn-dad">爸爸</button>
+            <button class="role-pill" data-role="mom" id="role-btn-mom">媽媽</button>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="btn-start-story">
+          <span id="label-start-btn">開始體驗</span>
+          <span>→</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ======================================================================
+         VIEW 2: VISUAL NOVEL STORY STAGE
+         ====================================================================== -->
+    <main id="view-story" class="view">
+      <div class="vn-layout">
+        <!-- Upper Visual Scene -->
+        <div class="stage-visual">
+          <div class="stage-svg-wrap" id="story-svg-container"></div>
+          <div class="stage-caption-pill" id="stage-caption-pill">07:25 AM · 家門口</div>
+        </div>
+
+        <!-- Lower Dialogue & Choices -->
+        <div class="dialogue-box" id="dialogue-box">
+          <div class="speaker-row">
+            <span class="speaker-badge" id="speaker-badge">爸爸</span>
+          </div>
+
+          <div class="dialogue-text" id="dialogue-text"></div>
+          <div class="dialogue-subtext" id="dialogue-subtext" style="display:none;"></div>
+
+          <!-- 3 Interactive Choices -->
+          <div class="choices-list" id="choices-list"></div>
+
+          <!-- Continue / Next Button (shown on reactions & ending) -->
+          <div class="continue-row" id="continue-row" style="display:none;">
+            <button class="next-btn" id="btn-next-step">
+              <span id="label-next-btn">繼續</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         VIEW 3: RESULT BADGE & 15-SECOND SUBMISSION PAGE
+         ====================================================================== -->
+    <main id="view-result" class="view">
+      <section class="result-card">
+        <div class="badge-emblem" id="result-emblem"></div>
+        <div class="badge-kicker" id="result-kicker">你的專屬情境徽章</div>
+        <h2 class="badge-title" id="result-badge-title">【表面順從・心裏暗笑型】</h2>
+        <p class="badge-desc" id="result-badge-desc"></p>
+
+        <div class="reflection-box">
+          <div class="reflection-label" id="result-reflect-label">💭 課前小反思</div>
+          <p class="reflection-question" id="result-reflect-question">
+            現實中，你平時最常選哪一個？事後有過一絲後悔嗎？
+          </p>
+        </div>
+
+        <div class="result-actions">
+          <button class="primary-btn" id="btn-open-form">
+            <span>📝</span>
+            <span id="label-form-btn">15 秒提交我的心聲</span>
+          </button>
+          <button class="secondary-btn" id="btn-replay-story">
+            <span>↺</span>
+            <span id="label-replay-btn">重新體驗</span>
+          </button>
+        </div>
+
+        <!-- Subtle One-Click Shortcut for Classroom Observation -->
+        <div class="teacher-shortcut-bar">
+          <button class="class-results-link" id="btn-goto-dashboard">
+            <span>📊</span>
+            <span id="label-goto-dash">查看全班結果</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ======================================================================
+         VIEW 4: TEACHER CLASS DATA DASHBOARD (NO TRANSITION QUOTE BUTTON)
+         ====================================================================== -->
+    <main id="view-dashboard" class="view">
+      <section class="dashboard-wrap">
+        <div class="dash-header">
+          <div class="dash-title-group">
+            <h1 id="dash-title">我們班的真實選擇：面對父母的叮嚀</h1>
+          </div>
+          <div class="dash-meta" id="dash-meta-badge">中二班 · 共 32 位同學參與</div>
+        </div>
+
+        <!-- Animated Bar Chart -->
+        <div class="chart-section" id="dash-chart-container"></div>
+
+        <!-- Class Voices Wall (3 Cards) -->
+        <div class="voices-heading" id="dash-voices-heading">💬 全班真實心聲牆</div>
+        <div class="voices-grid" id="dash-voices-grid"></div>
+
+        <div class="dash-footer">
+          <button class="secondary-btn" id="btn-dash-back-story">
+            <span>←</span>
+            <span id="label-dash-back">返回故事重演</span>
+          </button>
+          <button class="secondary-btn" id="btn-dash-edit">
+            <span>⚙️</span>
+            <span id="label-dash-edit">編輯班級數據</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       TEACHER DATA CONFIGURATION MODAL (LocalStorage Offline Persistence)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="teacher-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modal-title-text">📊 老師數據設定（本機離線儲存）</h2>
+        <button class="close-modal-btn" id="btn-close-modal" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-quick-bar">
+        <span id="modal-quick-desc">觀課現場可直接切換至全班結果頁展示長條圖與心聲牆。</span>
+        <button class="next-btn" id="btn-modal-jump-dash" style="padding: 9px 18px; min-height: 40px; font-size: 0.92rem;">
+          <span id="label-modal-jump">前往全班結果頁</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Class Name & Google Form Link -->
+      <div class="form-section">
+        <div class="form-section-title" id="sec-basic-title">1. 基本設定與 Google Form 連結</div>
+        <div class="counts-grid" style="grid-template-columns: 1fr 2fr;">
+          <div class="field-group">
+            <label for="input-class-name" id="lbl-class-name">班級名稱（選填）</label>
+            <input type="text" id="input-class-name" class="field-input" placeholder="例如：中二乙班 (2B)" />
+          </div>
+          <div class="field-group">
+            <label for="input-form-url" id="lbl-form-url">Google Form 提交網址</label>
+            <input type="url" id="input-form-url" class="field-input" placeholder="https://docs.google.com/forms/..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- Option Counts -->
+      <div class="form-section">
+        <div class="form-section-title" id="sec-counts-title">2. 全班各結果人數（自動計算百分比並標註最多人選）</div>
+        <div class="counts-grid">
+          <div class="field-group">
+            <label for="input-count-a" id="lbl-count-a">A. 敷衍不耐煩型（人數）</label>
+            <input type="number" min="0" id="input-count-a" class="field-input" />
+          </div>
+          <div class="field-group">
+            <label for="input-count-b" id="lbl-count-b">B. 表面順從暗笑型（人數）</label>
+            <input type="number" min="0" id="input-count-b" class="field-input" />
+          </div>
+          <div class="field-group">
+            <label for="input-count-c" id="lbl-count-c">C. 耐心體貼回應型（人數）</label>
+            <input type="number" min="0" id="input-count-c" class="field-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Representative Student Voices -->
+      <div class="form-section">
+        <div class="form-section-title" id="sec-quotes-title">3. 全班典型心聲（3 則匿名金句）</div>
+        <div id="quotes-editor-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+
+      <p class="storage-note" id="modal-storage-note">
+        💡 提示：點擊「儲存設定」後，所有數據會保存在這部電腦瀏覽器的 localStorage 中。觀課當天即使離線也能完整載入。
+      </p>
+
+      <div class="modal-footer">
+        <button class="btn-ghost-danger" id="btn-reset-demo">↺ 還原預設範例數據</button>
+        <div style="display:flex; gap:10px;">
+          <button class="secondary-btn" id="btn-cancel-modal" style="min-height:42px; padding:9px 18px;">取消</button>
+          <button class="primary-btn" id="btn-save-teacher-data" style="min-height:42px; padding:9px 24px; font-size:0.96rem;">💾 儲存設定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       1. Application State, Localization & Story Data
+       ========================================================================== */
+    const STORAGE_KEY = "zhuziqing_rainy_morning_v1";
+
+    const DEFAULT_TEACHER_DATA = {
+      className: "中二乙班 (2B)",
+      formUrl: "",
+      counts: { A: 9, B: 17, C: 6 },
+      quotes: [
+        {
+          type: "B",
+          zh: "平時確實會口頭說著「好的、知道了」敷衍過關，心裏卻覺得很煩瑣，彷彿還把我當成小孩子。但看到門後轉身離開的那個背影時，突然想起爸爸最近白頭髮多了不少……",
+          en: "I usually just say 'yes, yes' to get it over with, thinking they still treat me like a kid. Seeing them quietly turn away made me suddenly remember how much grey hair Dad has now..."
+        },
+        {
+          type: "A",
+          zh: "考試週壓力太大，很容易就會發脾氣，常常大聲叫他們不要再說了。回到學校冷靜下來後其實有點後悔，但又不好意思回家道歉。",
+          en: "Exam stress makes me snap easily and tell them to stop nagging. Once I calm down at school I feel a bit guilty, yet I feel too awkward to apologize."
+        },
+        {
+          type: "C",
+          zh: "有時也會覺得反覆叮嚀有些瑣碎，不過會提醒自己克制情緒不要發脾氣，因為知道他們其實只是擔心我著涼或挨餓，是真心關心我。",
+          en: "Sometimes the repeated reminders feel nagging, but I remind myself to stay patient because I know they only worry about me catching a cold or going hungry."
+        }
+      ]
+    };
+
+    const UI_TEXT = {
+      zh: {
+        appTitle: "出門前的三分鐘",
+        teacherBtn: "老師數據",
+        coverKicker: "課前情境體驗 · 1 分鐘互動",
+        coverTitle: "出門前的三分鐘",
+        coverSubtitle: "考試週前夕，窗外下著綿綿細雨。你正急著收拾書包出門，耳邊又響起了熟悉而重複的叮嚀……",
+        coverRoleLabel: "選擇故事中的對話角色",
+        roleDad: "爸爸",
+        roleMom: "媽媽",
+        startBtn: "開始體驗",
+        nextBtn: "繼續",
+        toBadgeBtn: "查看我的結果徽章",
+        resultKicker: "你的專屬情境徽章",
+        reflectLabel: "💭 課前小反思",
+        reflectQuestion: "現實中，你平時最常選哪一個？事後有過一絲後悔嗎？",
+        formBtn: "15 秒提交我的心聲",
+        replayBtn: "重新體驗",
+        gotoDash: "查看全班結果",
+        dashTitle: "我們班的真實選擇：面對父母的叮嚀",
+        dashVoicesHeading: "💬 全班真實心聲牆",
+        dashBack: "返回故事重演",
+        dashEdit: "編輯班級數據",
+        mostChosen: "🏆 全班最多人選",
+        participants: (cls, total) => (cls ? `${cls} · ` : "") + `共 ${total} 位同學參與`,
+        peopleUnit: (n) => `${n} 人`,
+        sceneCover: "雨天出門前",
+        sceneEnding: "結局 · 門後的背影",
+        sceneResult: "結果與反思",
+        sceneDashboard: "全班數據揭曉",
+        stageTime: ["07:25 AM · 玄關", "07:27 AM · 門口", "07:28 AM · 踏出家門"],
+        stageEndingCaption: "07:29 AM · 雨中的門廊",
+        narrator: "旁白",
+        innerVoicePrefix: "心聲：",
+        // Modal
+        modalTitle: "📊 老師數據設定（本機離線儲存）",
+        modalQuickDesc: "觀課現場可直接切換至全班結果頁，展示長條圖與全班心聲牆。",
+        modalJump: "前往全班結果頁",
+        secBasic: "1. 基本設定與 Google Form 連結",
+        lblClassName: "班級名稱（選填）",
+        lblFormUrl: "Google Form 提交網址",
+        secCounts: "2. 全班各結果人數（自動計算百分比並標註最多人選）",
+        lblCountA: "A. 敷衍不耐煩型（人數）",
+        lblCountB: "B. 表面順從暗笑型（人數）",
+        lblCountC: "C. 耐心體貼回應型（人數）",
+        secQuotes: "3. 全班典型心聲（3 則匿名金句）",
+        modalNote: "💡 提示：點擊「儲存設定」後，所有數據會保存在這部電腦瀏覽器的 localStorage 中。觀課當天即使離線也能完整載入。",
+        resetDemo: "↺ 還原預設範例數據",
+        cancel: "取消",
+        save: "💾 儲存設定",
+        quoteCardLabel: (i) => `心聲卡片 ${i + 1}`,
+        quoteZhPlaceholder: "貼上學生中文感想...",
+        quoteEnPlaceholder: "英文翻譯（選填，供 NCS 切換時顯示）...",
+        // Toasts
+        toastSaved: "✅ 數據已儲存至本機瀏覽器，離線亦可正常展示！",
+        toastReset: "↺ 已還原預設範例數據（請點擊「儲存設定」以覆蓋本機紀錄）",
+        toastNoForm: "⚠️ 老師尚未設定 Google Form 連結，請先點擊右上角「📊 老師數據」貼上表單網址。",
+        toastStorageWarn: "⚠️ 瀏覽器限制本機儲存，數據僅於本次開啟期間有效。",
+        typeShort: {
+          A: "A. 敷衍不耐煩型",
+          B: "B. 表面順從暗笑型",
+          C: "C. 耐心體貼回應型"
+        },
+        typeFull: {
+          A: "急躁敷衍・嫌煩逃離型",
+          B: "表面順從・心裏暗笑型",
+          C: "耐心體貼・溫柔回應型"
+        }
+      },
+      en: {
+        appTitle: "Three Minutes Before Leaving",
+        teacherBtn: "Class Data",
+        coverKicker: "Pre-Lesson Story · 1-Min Interactive",
+        coverTitle: "Three Minutes Before Leaving",
+        coverSubtitle: "Exam week is approaching and it is raining outside. As you hurry to pack your bag, familiar reminders echo in your ears once again...",
+        coverRoleLabel: "Choose Parent Role",
+        roleDad: "Dad",
+        roleMom: "Mom",
+        startBtn: "Start Experience",
+        nextBtn: "Continue",
+        toBadgeBtn: "View My Result Badge",
+        resultKicker: "Your Story Result Badge",
+        reflectLabel: "💭 Quick Reflection",
+        reflectQuestion: "In real life, which response do you usually choose? Have you ever felt a hint of regret afterwards?",
+        formBtn: "Submit My Thought (15s)",
+        replayBtn: "Play Again",
+        gotoDash: "View Class Results",
+        dashTitle: "Our Class's Real Choices: Facing Parents' Reminders",
+        dashVoicesHeading: "💬 Class Reflections Wall",
+        dashBack: "Back to Story",
+        dashEdit: "Edit Class Data",
+        mostChosen: "🏆 Most Chosen in Class",
+        participants: (cls, total) => (cls ? `${cls} · ` : "") + `${total} Students Participated`,
+        peopleUnit: (n) => `${n} ${n === 1 ? "student" : "students"}`,
+        sceneCover: "Rainy Morning",
+        sceneEnding: "Ending · The Silhouette Behind",
+        sceneResult: "Result & Reflection",
+        sceneDashboard: "Class Data Overview",
+        stageTime: ["07:25 AM · Entryway", "07:27 AM · Front Door", "07:28 AM · Stepping Out"],
+        stageEndingCaption: "07:29 AM · Rainy Doorway",
+        narrator: "Narrator",
+        innerVoicePrefix: "Inner thought: ",
+        // Modal
+        modalTitle: "📊 Teacher Data Settings (Offline LocalStorage)",
+        modalQuickDesc: "Jump directly to the Class Results dashboard during lesson observation.",
+        modalJump: "Open Class Results",
+        secBasic: "1. Basic Info & Google Form URL",
+        lblClassName: "Class Name (Optional)",
+        lblFormUrl: "Google Form URL",
+        secCounts: "2. Student Counts per Result (Auto-calculates % & Top Choice)",
+        lblCountA: "A. Impatient & Brushing Off (Count)",
+        lblCountB: "B. Obedient Outside, Amused Inside (Count)",
+        lblCountC: "C. Patient & Thoughtful (Count)",
+        secQuotes: "3. Representative Class Voices (3 Anonymous Quotes)",
+        modalNote: "💡 Tip: Clicking 'Save Settings' stores all data in this browser's localStorage so it works 100% offline during observation.",
+        resetDemo: "↺ Restore Demo Data",
+        cancel: "Cancel",
+        save: "💾 Save Settings",
+        quoteCardLabel: (i) => `Voice Card ${i + 1}`,
+        quoteZhPlaceholder: "Paste student reflection in Chinese...",
+        quoteEnPlaceholder: "English translation (optional, for NCS bilingual view)...",
+        // Toasts
+        toastSaved: "✅ Data saved to local browser storage (offline-ready)!",
+        toastReset: "↺ Demo data restored (click 'Save Settings' to apply).",
+        toastNoForm: "⚠️ No Google Form URL configured yet. Click '📊 Class Data' at top right to paste it.",
+        toastStorageWarn: "⚠️ Browser restricted localStorage; data will only persist for this session.",
+        typeShort: {
+          A: "A. Impatient",
+          B: "B. Obedient Outside",
+          C: "C. Patient & Warm"
+        },
+        typeFull: {
+          A: "Impatient & Brushing Off",
+          B: "Obedient Outside, Amused Inside",
+          C: "Patient & Thoughtful"
+        }
+      }
+    };
+
+    /* 3-Node Story Script (Bilingual, Standard Written Chinese + Natural English) */
+    const STORY_NODES = [
+      {
+        sceneLabel: { zh: "場景 1 / 3 · 天氣叮嚀", en: "Scene 1 / 3 · Weather Reminder" },
+        dialogue: {
+          zh: "「帶雨傘了嗎？今天下這麼大的雨，多穿一件外套再出門吧！正值考試週，待會兒著涼了怎麼辦？」",
+          en: "\"Did you bring your umbrella? It's pouring outside—put on another jacket before leaving! What if you catch a cold during exam week?\""
+        },
+        choices: [
+          {
+            type: "A",
+            speech: { zh: "「哎呀，知道了知道了，真煩人！我趕時間呢！」", en: "\"Yeah, yeah, I know! Stop nagging, I'm in a rush!\"" },
+            thought: null,
+            reaction: {
+              zh: "對方拿著外套的手微微一頓，輕聲說了一句：「那……你路上小心點吧。」",
+              en: "Their hand holding the jacket pauses slightly, followed by a quiet, \"Alright... just be careful.\""
+            }
+          },
+          {
+            type: "B",
+            speech: { zh: "「是、是、是，你說得對。」", en: "\"Yes, yes, you're right.\"" },
+            thought: { zh: "我都這麼大的人了，難道還不懂照顧自己嗎？", en: "I'm old enough to take care of myself, aren't I?" },
+            reaction: {
+              zh: "對方沒察覺你眼底的敷衍，聽見你答應，連忙又走回客廳為你張羅其他東西。",
+              en: "Missing the sarcasm in your eyes, they hurry back into the living room to fetch something else for you."
+            }
+          },
+          {
+            type: "C",
+            speech: { zh: "「已經帶好了，放心吧，我會多穿一件衣服的，謝謝你。」", en: "\"I've got it, don't worry. I'll wear the jacket—thank you.\"" },
+            thought: null,
+            reaction: {
+              zh: "對方鬆了一口氣，眼角彎起一點笑意：「好，有帶就好。」",
+              en: "They let out a relieved breath, a soft smile crinkling around their eyes: \"Good, that's a relief.\""
+            }
+          }
+        ]
+      },
+      {
+        sceneLabel: { zh: "場景 2 / 3 · 臨走照料", en: "Scene 2 / 3 · Last-Minute Care" },
+        dialogue: {
+          zh: "你剛換好鞋，對方又追到門口，往你手裏塞了一瓶溫水與紙巾，並伸手幫你拉好書包拉鍊：「待會兒考試記得吃飽早餐，別太緊張！」",
+          en: "As you tie your shoes, they hurry to the door, pressing a warm thermos and tissues into your hands while zipping your backpack: \"Remember to eat breakfast before the exam, and don't be too nervous!\""
+        },
+        choices: [
+          {
+            type: "A",
+            speech: { zh: "「不用了，這麼重！別再碰我的書包了！」", en: "\"I don't need it, it's way too heavy! Stop touching my bag!\"" },
+            thought: null,
+            reaction: {
+              zh: "對方的手迅速縮了回去，低頭看著手裏沒遞出去的保溫瓶，沒有再作聲。",
+              en: "Their hands pull back immediately. Looking down at the unaccepted thermos, they say nothing more."
+            }
+          },
+          {
+            type: "B",
+            speech: { zh: "「好、好、好，放進去吧，真是謝謝你。」", en: "\"Okay, okay, put it in then. Thanks.\"" },
+            thought: { zh: "都已經是中學生了，還把我當小學生一樣照料……", en: "I'm in secondary school already, still being babied like a primary kid..." },
+            reaction: {
+              zh: "對方小心翼翼地把保溫瓶放進側袋，生怕弄皺你的溫習筆記，嘴裏仍低聲點算著有沒有遺漏。",
+              en: "They carefully tuck the thermos into the side pocket so it won't crease your notes, still double-checking everything."
+            }
+          },
+          {
+            type: "C",
+            speech: { zh: "「好的，謝謝你幫我準備溫水，我會記得吃早餐的。」", en: "\"Thank you for preparing the warm water. I'll definitely eat breakfast.\"" },
+            thought: null,
+            reaction: {
+              zh: "對方輕輕拍了拍你的肩膀，眼神滿是安心：「加油，盡力就好。」",
+              en: "They give your shoulder a gentle pat with a reassuring look: \"You've got this—just do your best.\""
+            }
+          }
+        ]
+      },
+      {
+        sceneLabel: { zh: "場景 3 / 3 · 轉身道別", en: "Scene 3 / 3 · At the Doorway" },
+        dialogue: {
+          zh: "推開家門，外頭雨勢微涼。對方仍站在門檻內欲言又止，最後還是忍不住補上一句：「雨天路滑，過馬路要留意車輛！放學早點回家，今晚煮了湯。」",
+          en: "You open the front door to the cool rain. Standing inside the threshold, they hesitate, then add one last reminder: \"Watch out for cars on the wet roads! Come home early—I'm making soup tonight.\""
+        },
+        choices: [
+          {
+            type: "A",
+            speech: { zh: "頭也不回地推開大門快步離開：「行了，再見！」", en: "Walk out briskly without looking back: \"Got it, bye!\"" },
+            thought: null,
+            reaction: null
+          },
+          {
+            type: "B",
+            speech: { zh: "隨手向後揮了揮手敷衍應道：「知道了，知道了。」", en: "Give a casual wave over your shoulder: \"Yeah, I know.\"" },
+            thought: { zh: "總算走出家門了，耳根終於清靜下來……", en: "Finally out the door—some peace and quiet at last..." },
+            reaction: null
+          },
+          {
+            type: "C",
+            speech: { zh: "停下腳步回頭微笑道別：「好，你也早點休息，放學見！」", en: "Pause, turn back with a warm smile: \"Okay, get some rest too. See you after school!\"" },
+            thought: null,
+            reaction: null
+          }
+        ]
+      }
+    ];
+
+    /* Ending & Badge Definitions */
+    const ENDINGS = {
+      A: {
+        mood: "somber",
+        endingText: {
+          zh: "面對父母反覆的叮嚀，急躁與不耐煩終究佔了上風。你快步走進雨裏，急於擺脫這一切。\n\n你沒有看見門後那雙原本還想叮囑甚麼的手緩緩垂下，也沒有看見那個在門邊沉默停頓片刻、最後獨自轉身走回屋內的背影。",
+          en: "Impatience got the better of you amid the repeated reminders, and you hurried into the rain to escape it all.\n\nYou never saw the hand slowly drop behind the doorframe, nor the quiet silhouette pausing for a beat before turning silently back into the dim room."
+        },
+        badgeTitle: {
+          zh: "【急躁敷衍・嫌煩逃離型】",
+          en: "[Impatient & Brushing Off]"
+        },
+        badgeDesc: {
+          zh: "趕時間與考試壓力，常常讓我們把最缺乏耐性的一面，留給了最熟悉、也最不會計較的家人。哪怕只有一次不耐煩的言語，說出口只需一秒，卻足以在門後留下長長的沉默。",
+          en: "Rushing and exam pressure often make us show our least patient side to the people who care most. Even a single impatient remark takes only a second to say, yet leaves a long silence behind the door."
+        }
+      },
+      B: {
+        mood: "somber",
+        endingText: {
+          zh: "面對父母的牽掛，嘴上敷衍應承、心裏暗覺多餘的念頭始終揮之不去，只覺得自己早已長大，不必再被這樣處處操心。\n\n你轉身走進雨霧之中，沒有回頭看見門後那道微微停頓、又默默轉身離去的背影。",
+          en: "You nodded along on the surface while quietly feeling their care was unnecessary—convinced you were already too grown up to be fussed over.\n\nStepping into the misty rain, you never turned back to see that silhouette hesitate at the doorway before quietly walking away."
+        },
+        badgeTitle: {
+          zh: "【表面順從・心裏暗笑型】",
+          en: "[Obedient Outside, Amused Inside]"
+        },
+        badgeDesc: {
+          zh: "為了避免爭執，你習慣以「口頭應承、心裏暗笑」的方式應對長輩。我們總以為自己已經足夠成熟，看穿了父母的瑣碎絮叨，卻往往在多年後才讀懂那份笨拙背後的深切牽掛。",
+          en: "To avoid arguments, you agree out loud while secretly rolling your eyes. We often feel too grown-up for their clumsy fussiness—only realizing its true weight much later."
+        }
+      },
+      C: {
+        mood: "warm",
+        endingText: {
+          zh: "從出門前到踏出門檻，你始終耐心地接住了每一句叮嚀。門後傳來一聲安心的輕笑，暖黃的燈光從門縫灑落出來，那道熟悉的目光一直溫柔地目送你走過街角。\n\n只是，在現實生活真正趕時間、壓力逼人的早晨，你每次都能像這樣始終保持溫柔嗎？",
+          en: "From start to finish, you met every reminder with genuine patience. A soft, reassured laugh floats from the doorway as warm light spills into the rain, watching over you until you turn the corner.\n\nYet on real mornings when stress runs high and time runs short, can we always stay this warm from beginning to end?"
+        },
+        badgeTitle: {
+          zh: "【耐心體貼・溫柔回應型】",
+          en: "[Patient & Thoughtful]"
+        },
+        badgeDesc: {
+          zh: "你讀懂了反覆叮嚀背後的關心，從頭到尾都願意用真誠的回應與道謝接住這份心意。這份持續的溫柔，往往就是家人一整天最安心的力量。",
+          en: "You see the love hidden beneath repeated reminders and consistently meet it with gratitude. That steady warmth becomes your family's greatest comfort all day."
+        }
+      }
+    };
+
+    /* Runtime State */
+    const state = {
+      lang: "zh",          // 'zh' | 'en'
+      role: "dad",         // 'dad' | 'mom'
+      currentView: "cover",// 'cover' | 'story' | 'result' | 'dashboard'
+      nodeIndex: 0,        // 0, 1, 2
+      subStep: "question", // 'question' | 'reaction' | 'ending'
+      choicesMade: [],     // ['A', 'B', 'C']
+      lastReaction: null,
+      endingType: "B",
+      teacherData: null
+    };
+
+    let typingTimer = null;
+    let toastTimer = null;
+
+    /* ==========================================================================
+       2. LocalStorage Helpers (With Full Error Handling)
+       ========================================================================== */
+    function loadTeacherData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaultData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.counts || !Array.isArray(parsed.quotes)) {
+          return cloneDefaultData();
+        }
+        return parsed;
+      } catch (err) {
+        return cloneDefaultData();
+      }
+    }
+
+    function saveTeacherData(data) {
+      state.teacherData = data;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        return true;
+      } catch (err) {
+        showToast(UI_TEXT[state.lang].toastStorageWarn);
+        return false;
+      }
+    }
+
+    function cloneDefaultData() {
+      return JSON.parse(JSON.stringify(DEFAULT_TEACHER_DATA));
+    }
+
+    /* ==========================================================================
+       3. Bespoke Inline SVG Scene Generator (Zero External Images)
+       ========================================================================== */
+    function getParentSilhouettePath(role, pose) {
+      // Subtle visual distinction between Dad (broader shoulders/coat) and Mom (softer cardigan/hair bun)
+      const isMom = role === "mom";
+      const hairExtra = isMom
+        ? `<circle cx="318" cy="116" r="10" fill="#1e293b" opacity="0.95"/>`
+        : "";
+      const shoulderPath = isMom
+        ? `M270 250 L276 172 Q278 148 300 146 Q322 148 324 172 L332 250 Z`
+        : `M264 250 L270 166 Q273 144 300 142 Q327 144 330 166 L336 250 Z`;
+
+      if (pose === "holding-umbrella") {
+        return `
+          <g class="parent-figure">
+            ${hairExtra}
+            <circle cx="300" cy="120" r="20" fill="#1e293b"/>
+            <path d="${shoulderPath}" fill="#1e293b"/>
+            <!-- Umbrella held gently -->
+            <path d="M242 152 Q256 126 276 150" stroke="#60a5fa" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <line x1="259" y1="140" x2="262" y2="235" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+            <path d="M262 235 Q262 246 254 246" stroke="#94a3b8" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </g>
+        `;
+      }
+
+      if (pose === "handing-thermos") {
+        return `
+          <g class="parent-figure">
+            ${hairExtra}
+            <circle cx="300" cy="120" r="20" fill="#1e293b"/>
+            <path d="${shoulderPath}" fill="#1e293b"/>
+            <!-- Outstretched arm & warm thermos -->
+            <path d="M274 166 Q252 178 238 182" stroke="#1e293b" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <rect x="223" y="164" width="14" height="32" rx="5" fill="#fbbf24" opacity="0.92"/>
+            <rect x="225" y="159" width="10" height="6" rx="2" fill="#e2e8f0"/>
+            <!-- Gentle steam wisps -->
+            <path d="M228 153 Q224 145 230 139" stroke="#fde68a" stroke-width="1.8" fill="none" opacity="0.65" stroke-linecap="round"/>
+            <path d="M234 155 Q238 147 233 141" stroke="#fde68a" stroke-width="1.8" fill="none" opacity="0.5" stroke-linecap="round"/>
+          </g>
+        `;
+      }
+
+      if (pose === "doorway-watch") {
+        return `
+          <g class="parent-figure">
+            ${hairExtra}
+            <circle cx="300" cy="124" r="19" fill="#1e293b"/>
+            <path d="${shoulderPath}" fill="#1e293b"/>
+          </g>
+        `;
+      }
+
+      if (pose === "turn-away") {
+        // Poignant stooped back silhouette slowly stepping back inside
+        const backPath = isMom
+          ? `M274 252 L280 176 Q284 152 300 150 Q316 152 320 176 L326 252 Z`
+          : `M269 252 L274 170 Q278 148 300 147 Q322 148 326 170 L331 252 Z`;
+        return `
+          <g class="parent-turn-away">
+            ${isMom ? `<circle cx="300" cy="128" r="9" fill="#0f172a"/>` : ""}
+            <circle cx="300" cy="126" r="18.5" fill="#0f172a"/>
+            <path d="${backPath}" fill="#0f172a"/>
+            <!-- Subtle collar light rim -->
+            <path d="M284 152 Q300 158 316 152" stroke="#64748b" stroke-width="2" fill="none" opacity="0.5"/>
+          </g>
+        `;
+      }
+
+      // Warm waving silhouette (Ending C)
+      return `
+        <g class="parent-figure">
+          ${hairExtra}
+          <circle cx="300" cy="122" r="19" fill="#2d201c"/>
+          <path d="${shoulderPath}" fill="#2d201c"/>
+          <path d="M324 166 Q346 150 352 132" stroke="#2d201c" stroke-width="12" stroke-linecap="round" fill="none"/>
+        </g>
+      `;
+    }
+
+    function renderSceneSVG(sceneKey) {
+      const role = state.role;
+
+      if (sceneKey === "cover") {
+        return `
+          <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="covSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <radialGradient id="lampGlow" cx="72%" cy="32%" r="55%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="600" height="260" fill="url(#covSky)"/>
+            <!-- Rainy Window -->
+            <rect x="65" y="28" width="210" height="175" rx="6" fill="#172554" opacity="0.55" stroke="#475569" stroke-width="4"/>
+            <line x1="170" y1="28" x2="170" y2="203" stroke="#475569" stroke-width="3"/>
+            <line x1="65" y1="115" x2="275" y2="115" stroke="#475569" stroke-width="3"/>
+            <!-- Blurred city lights outside -->
+            <circle cx="112" cy="152" r="14" fill="#fbbf24" opacity="0.22"/>
+            <circle cx="215" cy="142" r="18" fill="#60a5fa" opacity="0.22"/>
+            <circle cx="145" cy="175" r="9" fill="#f87171" opacity="0.2"/>
+            <!-- Rain streaks on glass -->
+            <g stroke="#93c5fd" stroke-width="1.5" opacity="0.4" stroke-linecap="round">
+              <line x1="95" y1="45" x2="88" y2="85"/>
+              <line x1="138" y1="60" x2="131" y2="102"/>
+              <line x1="210" y1="42" x2="202" y2="92"/>
+              <line x1="245" y1="75" x2="238" y2="122"/>
+              <line x1="115" y1="128" x2="108" y2="178"/>
+            </g>
+            <!-- Warm home lamp glow -->
+            <rect width="600" height="260" fill="url(#lampGlow)"/>
+            <!-- Entryway door & leaning umbrella -->
+            <rect x="370" y="34" width="150" height="226" fill="#1e293b" stroke="#334155" stroke-width="3"/>
+            <circle cx="390" cy="152" r="5" fill="#fbbf24" opacity="0.8"/>
+            <!-- Umbrella leaning by door -->
+            <line x1="340" y1="128" x2="364" y2="246" stroke="#60a5fa" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M340 128 Q336 116 347 116" stroke="#cbd5e1" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <rect x="0" y="238" width="600" height="22" fill="#090e1a"/>
+          </svg>
+        `;
+      }
+
+      if (sceneKey === "node0" || sceneKey === "node1") {
+        const pose = sceneKey === "node0" ? "holding-umbrella" : "handing-thermos";
+        return `
+          <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="hallBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <radialGradient id="indoorWarm" cx="50%" cy="22%" r="62%">
+                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#fde68a" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="600" height="260" fill="url(#hallBg)"/>
+            <rect width="600" height="260" fill="url(#indoorWarm)"/>
+            <!-- Rainy window on left -->
+            <rect x="42" y="32" width="130" height="145" rx="4" fill="#172554" opacity="0.55" stroke="#475569" stroke-width="3"/>
+            <g stroke="#93c5fd" stroke-width="1.4" opacity="0.45">
+              <line x1="72" y1="50" x2="65" y2="95"/>
+              <line x1="115" y1="45" x2="108" y2="105"/>
+              <line x1="145" y1="78" x2="138" y2="138"/>
+            </g>
+            <!-- Ceiling pendant light -->
+            <line x1="300" y1="0" x2="300" y2="38" stroke="#64748b" stroke-width="2"/>
+            <path d="M278 38 L322 38 L314 50 L286 50 Z" fill="#475569"/>
+            <ellipse cx="300" cy="52" rx="16" ry="5" fill="#fde68a" opacity="0.85"/>
+            <!-- Doorway Frame behind parent -->
+            <rect x="215" y="64" width="170" height="196" fill="rgba(251, 191, 36, 0.08)" stroke="#334155" stroke-width="3"/>
+            ${getParentSilhouettePath(role, pose)}
+            <rect x="0" y="246" width="600" height="14" fill="#090e1a"/>
+          </svg>
+        `;
+      }
+
+      if (sceneKey === "node2") {
+        return `
+          <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="outRain" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#172554"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <linearGradient id="doorLight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.06"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="260" fill="url(#outRain)"/>
+            <!-- Misty outdoor corridor -->
+            <g stroke="#93c5fd" stroke-width="1.3" opacity="0.35">
+              <line x1="80" y1="15" x2="68" y2="110"/>
+              <line x1="150" y1="30" x2="136" y2="140"/>
+              <line x1="470" y1="20" x2="458" y2="120"/>
+              <line x1="535" y1="45" x2="522" y2="155"/>
+            </g>
+            <!-- Open Home Doorway glowing warmly -->
+            <rect x="220" y="42" width="160" height="218" fill="url(#doorLight)" stroke="#475569" stroke-width="4"/>
+            ${getParentSilhouettePath(role, "doorway-watch")}
+            <rect x="0" y="246" width="600" height="14" fill="#060a14"/>
+          </svg>
+        `;
+      }
+
+      if (sceneKey === "ending-somber") {
+        // Silent turning-away back silhouette in dim rain
+        return `
+          <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="somberBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0b1324"/>
+                <stop offset="100%" stop-color="#060913"/>
+              </linearGradient>
+              <linearGradient id="fadingDoor" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#1e293b" stop-opacity="0.05"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="260" fill="url(#somberBg)"/>
+            <!-- Falling rain outside doorway -->
+            <g stroke="#93c5fd" stroke-width="1.4" opacity="0.4">
+              <line x1="65" y1="10" x2="50" y2="115"/>
+              <line x1="130" y1="35" x2="115" y2="150"/>
+              <line x1="185" y1="5" x2="170" y2="120"/>
+              <line x1="435" y1="20" x2="420" y2="135"/>
+              <line x1="495" y1="40" x2="480" y2="155"/>
+              <line x1="555" y1="15" x2="540" y2="125"/>
+            </g>
+            <!-- Dim doorway framing the turning back -->
+            <rect x="225" y="42" width="150" height="218" fill="url(#fadingDoor)" stroke="#334155" stroke-width="3"/>
+            <!-- Soft light spill on wet floor -->
+            <polygon points="225,250 375,250 420,260 180,260" fill="#94a3b8" opacity="0.1"/>
+            ${getParentSilhouettePath(role, "turn-away")}
+            <rect x="0" y="250" width="600" height="10" fill="#04070f"/>
+          </svg>
+        `;
+      }
+
+      // Warm Ending C
+      return `
+        <svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="warmBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2b213a"/>
+              <stop offset="100%" stop-color="#181526"/>
+            </linearGradient>
+            <radialGradient id="goldenDoor" cx="50%" cy="48%" r="55%">
+              <stop offset="0%" stop-color="#fde68a" stop-opacity="0.62"/>
+              <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="600" height="260" fill="url(#warmBg)"/>
+          <rect width="600" height="260" fill="url(#goldenDoor)" class="warm-pulse"/>
+          <!-- Warm golden doorway -->
+          <rect x="225" y="42" width="150" height="218" fill="rgba(253, 230, 138, 0.28)" stroke="#d97706" stroke-width="3" stroke-opacity="0.5"/>
+          <polygon points="225,248 375,248 440,260 160,260" fill="#fde68a" opacity="0.2"/>
+          ${getParentSilhouettePath(role, "warm-wave")}
+          <rect x="0" y="248" width="600" height="12" fill="#120f1c"/>
+        </svg>
+      `;
+    }
+
+    /* Badge Emblem SVG */
+    function renderBadgeEmblemSVG(type) {
+      if (type === "A") {
+        return `
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        `;
+      }
+      if (type === "B") {
+        return `
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+            <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       4. View Navigation & UI Rendering
+       ========================================================================== */
+    function switchView(viewName) {
+      state.currentView = viewName;
+      document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add("active");
+
+      // Reset mood unless on ending/result
+      if (viewName === "cover" || viewName === "dashboard") {
+        document.body.classList.remove("mood-warm", "mood-somber");
+      }
+
+      updateTopBar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateTopBar() {
+      const t = UI_TEXT[state.lang];
+      const labelEl = document.getElementById("top-scene-label");
+      const progressEl = document.getElementById("top-progress-fill");
+
+      if (state.currentView === "cover") {
+        labelEl.textContent = t.sceneCover;
+        progressEl.style.width = "10%";
+      } else if (state.currentView === "story") {
+        if (state.subStep === "ending") {
+          labelEl.textContent = t.sceneEnding;
+          progressEl.style.width = "88%";
+        } else {
+          labelEl.textContent = STORY_NODES[state.nodeIndex].sceneLabel[state.lang];
+          progressEl.style.width = `${Math.round(((state.nodeIndex + 1) / 3) * 75)}%`;
+        }
+      } else if (state.currentView === "result") {
+        labelEl.textContent = t.sceneResult;
+        progressEl.style.width = "100%";
+      } else if (state.currentView === "dashboard") {
+        labelEl.textContent = t.sceneDashboard;
+        progressEl.style.width = "100%";
+      }
+    }
+
+    function getRoleDisplayName() {
+      const t = UI_TEXT[state.lang];
+      return state.role === "dad" ? t.roleDad : t.roleMom;
+    }
+
+    function applyStaticTranslations() {
+      const t = UI_TEXT[state.lang];
+      document.title = `${t.appTitle}`;
+      document.getElementById("label-teacher-btn").textContent = t.teacherBtn;
+      document.getElementById("cover-kicker").textContent = t.coverKicker;
+      document.getElementById("cover-title").textContent = t.coverTitle;
+      document.getElementById("cover-subtitle").textContent = t.coverSubtitle;
+      document.getElementById("cover-role-label").textContent = t.coverRoleLabel;
+      document.getElementById("role-btn-dad").textContent = t.roleDad;
+      document.getElementById("role-btn-mom").textContent = t.roleMom;
+      document.getElementById("label-start-btn").textContent = t.startBtn;
+
+      document.getElementById("result-kicker").textContent = t.resultKicker;
+      document.getElementById("result-reflect-label").textContent = t.reflectLabel;
+      document.getElementById("result-reflect-question").textContent = t.reflectQuestion;
+      document.getElementById("label-form-btn").textContent = t.formBtn;
+      document.getElementById("label-replay-btn").textContent = t.replayBtn;
+      document.getElementById("label-goto-dash").textContent = t.gotoDash;
+
+      document.getElementById("dash-title").textContent = t.dashTitle;
+      document.getElementById("dash-voices-heading").textContent = t.dashVoicesHeading;
+      document.getElementById("label-dash-back").textContent = t.dashBack;
+      document.getElementById("label-dash-edit").textContent = t.dashEdit;
+
+      // Modal translations
+      document.getElementById("modal-title-text").textContent = t.modalTitle;
+      document.getElementById("modal-quick-desc").textContent = t.modalQuickDesc;
+      document.getElementById("label-modal-jump").textContent = t.modalJump;
+      document.getElementById("sec-basic-title").textContent = t.secBasic;
+      document.getElementById("lbl-class-name").textContent = t.lblClassName;
+      document.getElementById("lbl-form-url").textContent = t.lblFormUrl;
+      document.getElementById("sec-counts-title").textContent = t.secCounts;
+      document.getElementById("lbl-count-a").textContent = t.lblCountA;
+      document.getElementById("lbl-count-b").textContent = t.lblCountB;
+      document.getElementById("lbl-count-c").textContent = t.lblCountC;
+      document.getElementById("sec-quotes-title").textContent = t.secQuotes;
+      document.getElementById("modal-storage-note").textContent = t.modalNote;
+      document.getElementById("btn-reset-demo").textContent = t.resetDemo;
+      document.getElementById("btn-cancel-modal").textContent = t.cancel;
+      document.getElementById("btn-save-teacher-data").textContent = t.save;
+
+      // Update language pill active state
+      document.querySelectorAll(".lang-opt").forEach(opt => {
+        opt.classList.toggle("active", opt.dataset.lang === state.lang);
+      });
+
+      // Re-render current dynamic view cleanly
+      updateTopBar();
+      if (state.currentView === "story") renderStoryStep(false);
+      if (state.currentView === "result") renderResultPage();
+      if (state.currentView === "dashboard") renderDashboard(false);
+    }
+
+    /* Typewriter Effect (Instant-Skip Friendly for Live Whiteboard Demos) */
+    function setDialogueText(el, fullText, animate) {
+      if (typingTimer) {
+        clearInterval(typingTimer);
+        typingTimer = null;
+      }
+      el.dataset.fullText = fullText;
+      if (!animate) {
+        el.innerHTML = escapeHtml(fullText).replace(/\n/g, "<br>");
+        return;
+      }
+      el.innerHTML = "";
+      let idx = 0;
+      const step = fullText.length > 70 ? 2 : 1;
+      typingTimer = setInterval(() => {
+        idx += step;
+        if (idx >= fullText.length) {
+          el.innerHTML = escapeHtml(fullText).replace(/\n/g, "<br>");
+          clearInterval(typingTimer);
+          typingTimer = null;
+        } else {
+          el.innerHTML = escapeHtml(fullText.slice(0, idx)).replace(/\n/g, "<br>");
+        }
+      }, 20);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ==========================================================================
+       5. Story Engine Logic (3 Choice Nodes -> Ending -> Result Badge)
+       ========================================================================== */
+    function startStory() {
+      state.nodeIndex = 0;
+      state.subStep = "question";
+      state.choicesMade = [];
+      state.lastReaction = null;
+      document.body.classList.remove("mood-warm", "mood-somber");
+      switchView("story");
+      renderStoryStep(true);
+    }
+
+    function renderStoryStep(animateText) {
+      const t = UI_TEXT[state.lang];
+      const svgWrap = document.getElementById("story-svg-container");
+      const captionEl = document.getElementById("stage-caption-pill");
+      const speakerEl = document.getElementById("speaker-badge");
+      const textEl = document.getElementById("dialogue-text");
+      const subtextEl = document.getElementById("dialogue-subtext");
+      const choicesEl = document.getElementById("choices-list");
+      const continueRow = document.getElementById("continue-row");
+      const nextBtnLabel = document.getElementById("label-next-btn");
+
+      subtextEl.style.display = "none";
+      textEl.className = "dialogue-text";
+
+      if (state.subStep === "question") {
+        const node = STORY_NODES[state.nodeIndex];
+        svgWrap.innerHTML = renderSceneSVG(`node${state.nodeIndex}`);
+        captionEl.textContent = t.stageTime[state.nodeIndex];
+
+        speakerEl.className = "speaker-badge";
+        speakerEl.textContent = getRoleDisplayName();
+
+        setDialogueText(textEl, node.dialogue[state.lang], animateText);
+
+        choicesEl.style.display = "flex";
+        continueRow.style.display = "none";
+        choicesEl.innerHTML = "";
+
+        node.choices.forEach(choice => {
+          const btn = document.createElement("button");
+          btn.className = "choice-btn";
+          btn.dataset.type = choice.type;
+
+          const thoughtHtml = choice.thought
+            ? `<span class="choice-thought">（${t.innerVoicePrefix}${escapeHtml(choice.thought[state.lang])}）</span>`
+            : "";
+
+          btn.innerHTML = `
+            <span class="choice-key">${choice.type}</span>
+            <span class="choice-content">
+              <span class="choice-speech">${escapeHtml(choice.speech[state.lang])}</span>
+              ${thoughtHtml}
+            </span>
+          `;
+
+          btn.addEventListener("click", () => handleChoiceSelect(choice));
+          choicesEl.appendChild(btn);
+        });
+      } else if (state.subStep === "reaction") {
+        svgWrap.innerHTML = renderSceneSVG(`node${state.nodeIndex}`);
+        captionEl.textContent = t.stageTime[state.nodeIndex];
+
+        speakerEl.className = "speaker-badge narrator";
+        speakerEl.textContent = t.narrator;
+
+        setDialogueText(textEl, state.lastReaction[state.lang], animateText);
+
+        choicesEl.style.display = "none";
+        continueRow.style.display = "flex";
+        nextBtnLabel.textContent = t.nextBtn;
+      } else if (state.subStep === "ending") {
+        const endingObj = ENDINGS[state.endingType];
+        const isWarm = endingObj.mood === "warm";
+
+        document.body.classList.toggle("mood-warm", isWarm);
+        document.body.classList.toggle("mood-somber", !isWarm);
+
+        svgWrap.innerHTML = renderSceneSVG(isWarm ? "ending-warm" : "ending-somber");
+        captionEl.textContent = t.stageEndingCaption;
+
+        speakerEl.className = isWarm ? "speaker-badge warm" : "speaker-badge narrator";
+        speakerEl.textContent = t.sceneEnding;
+
+        textEl.className = "dialogue-text ending-quote-box";
+        setDialogueText(textEl, endingObj.endingText[state.lang], animateText);
+
+        choicesEl.style.display = "none";
+        continueRow.style.display = "flex";
+        nextBtnLabel.textContent = t.toBadgeBtn;
+      }
+
+      updateTopBar();
+    }
+
+    function handleChoiceSelect(choice) {
+      state.choicesMade.push(choice.type);
+
+      // Node 3 goes straight to the emotional ending for maximum impact & speed
+      if (state.nodeIndex >= STORY_NODES.length - 1 || !choice.reaction) {
+        state.endingType = computeEndingType(state.choicesMade);
+        state.subStep = "ending";
+        renderStoryStep(true);
+      } else {
+        state.lastReaction = choice.reaction;
+        state.subStep = "reaction";
+        renderStoryStep(true);
+      }
+    }
+
+    function handleNextStep() {
+      if (state.subStep === "reaction") {
+        state.nodeIndex += 1;
+        state.subStep = "question";
+        renderStoryStep(true);
+      } else if (state.subStep === "ending") {
+        renderResultPage();
+        switchView("result");
+      }
+    }
+
+    /**
+     * Holistic ending calculation across all 3 nodes (does NOT depend solely on the last choice):
+     * - Ending C (Warm Ending) requires genuine, consistent patience across all 3 choices (3 C's).
+     *   If the player showed impatience (A) or surface-level dismissal (B) earlier, a polite final reply
+     *   alone will not erase the hurt or distance already created.
+     * - Between A and B, whichever attitude appeared more often wins; in an equal A/B tie (e.g. 1A-1B-1C),
+     *   A takes precedence because overt impatience leaves a sharper immediate hurt than silent dismissal.
+     */
+    function computeEndingType(choices) {
+      const tally = { A: 0, B: 0, C: 0 };
+      choices.forEach(c => {
+        if (tally[c] !== undefined) tally[c] += 1;
+      });
+
+      // Warm ending only unlocks when the player stays patient throughout all 3 scenes
+      if (tally.C === STORY_NODES.length) {
+        return "C";
+      }
+
+      // Compare frequency of B vs A; A breaks an equal tie due to stronger emotional sting
+      if (tally.B > tally.A) {
+        return "B";
+      }
+
+      if (tally.A > 0) {
+        return "A";
+      }
+
+      return "B";
+    }
+
+    /* ==========================================================================
+       6. Result Badge Page Rendering
+       ========================================================================== */
+    function renderResultPage() {
+      const t = UI_TEXT[state.lang];
+      const type = state.endingType || "B";
+      const endingObj = ENDINGS[type];
+
+      const emblemEl = document.getElementById("result-emblem");
+      emblemEl.className = `badge-emblem type-${type}`;
+      emblemEl.innerHTML = renderBadgeEmblemSVG(type);
+
+      const titleEl = document.getElementById("result-badge-title");
+      titleEl.className = `badge-title type-${type}`;
+      titleEl.textContent = endingObj.badgeTitle[state.lang];
+
+      document.getElementById("result-badge-desc").textContent = endingObj.badgeDesc[state.lang];
+      document.getElementById("result-reflect-question").textContent = t.reflectQuestion;
+    }
+
+    /* ==========================================================================
+       7. Teacher Class Data Dashboard Rendering (No Transition Quote Button)
+       ========================================================================== */
+    function renderDashboard(animateBars = true) {
+      const t = UI_TEXT[state.lang];
+      const data = state.teacherData;
+      const counts = data.counts || { A: 0, B: 0, C: 0 };
+      const total = Math.max(0, Number(counts.A || 0) + Number(counts.B || 0) + Number(counts.C || 0));
+
+      document.getElementById("dash-meta-badge").textContent = t.participants(data.className, total);
+
+      // Compute percentages & identify highest option
+      const items = ["A", "B", "C"].map(key => {
+        const count = Math.max(0, Number(counts[key] || 0));
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return { key, count, pct };
+      });
+
+      const maxCount = Math.max(items[0].count, items[1].count, items[2].count);
+
+      const chartEl = document.getElementById("dash-chart-container");
+      chartEl.innerHTML = "";
+
+      items.forEach(item => {
+        const isTop = maxCount > 0 && item.count === maxCount;
+        const row = document.createElement("div");
+        row.className = `bar-row ${isTop ? "is-top" : ""}`;
+
+        const crownHtml = isTop
+          ? `<span class="top-crown-badge">${t.mostChosen}</span>`
+          : "";
+
+        row.innerHTML = `
+          <div class="bar-row-top">
+            <div class="bar-label-wrap">
+              <span class="bar-pill-tag type-${item.key}">${item.key}</span>
+              <span class="bar-name">${escapeHtml(t.typeFull[item.key])}</span>
+              ${crownHtml}
+            </div>
+            <div class="bar-stat-nums">
+              <span>${item.pct}%</span>
+              <span class="bar-stat-count">(${t.peopleUnit(item.count)})</span>
+            </div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill type-${item.key}" data-target-width="${item.pct}%" style="width: ${animateBars ? "0%" : item.pct + "%"};"></div>
+          </div>
+        `;
+        chartEl.appendChild(row);
+      });
+
+      if (animateBars) {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            chartEl.querySelectorAll(".bar-fill").forEach(bar => {
+              bar.style.width = bar.dataset.targetWidth;
+            });
+          }, 60);
+        });
+      }
+
+      // Render 3 Student Voices Cards
+      const voicesEl = document.getElementById("dash-voices-grid");
+      voicesEl.innerHTML = "";
+      const quotes = Array.isArray(data.quotes) ? data.quotes : DEFAULT_TEACHER_DATA.quotes;
+
+      quotes.slice(0, 3).forEach(q => {
+        const qType = ["A", "B", "C"].includes(q.type) ? q.type : "B";
+        // Fallback smoothly if teacher only entered Chinese text
+        const textToShow = state.lang === "en"
+          ? (q.en && q.en.trim() ? q.en : q.zh)
+          : (q.zh && q.zh.trim() ? q.zh : q.en);
+
+        const card = document.createElement("article");
+        card.className = "voice-card";
+        card.innerHTML = `
+          <div class="voice-card-header">
+            <span class="bar-pill-tag type-${qType}">${escapeHtml(t.typeShort[qType])}</span>
+          </div>
+          <p class="voice-text">${escapeHtml(textToShow || "—")}</p>
+        `;
+        voicesEl.appendChild(card);
+      });
+    }
+
+    /* ==========================================================================
+       8. Teacher Configuration Modal Logic
+       ========================================================================== */
+    function openTeacherModal() {
+      populateTeacherModal(state.teacherData);
+      document.getElementById("teacher-modal").classList.add("open");
+    }
+
+    function closeTeacherModal() {
+      document.getElementById("teacher-modal").classList.remove("open");
+    }
+
+    function populateTeacherModal(data) {
+      const t = UI_TEXT[state.lang];
+      document.getElementById("input-class-name").value = data.className || "";
+      document.getElementById("input-form-url").value = data.formUrl || "";
+      document.getElementById("input-count-a").value = data.counts?.A ?? 0;
+      document.getElementById("input-count-b").value = data.counts?.B ?? 0;
+      document.getElementById("input-count-c").value = data.counts?.C ?? 0;
+
+      const listEl = document.getElementById("quotes-editor-list");
+      listEl.innerHTML = "";
+
+      const quotes = Array.isArray(data.quotes) && data.quotes.length === 3
+        ? data.quotes
+        : DEFAULT_TEACHER_DATA.quotes;
+
+      quotes.forEach((q, idx) => {
+        const card = document.createElement("div");
+        card.className = "quote-editor-card";
+        card.innerHTML = `
+          <div class="quote-editor-top">
+            <strong style="font-size:0.88rem; color:#e2e8f0;">${t.quoteCardLabel(idx)}</strong>
+            <select class="field-select" id="quote-type-${idx}">
+              <option value="A" ${q.type === "A" ? "selected" : ""}>${t.typeShort.A}</option>
+              <option value="B" ${q.type === "B" ? "selected" : ""}>${t.typeShort.B}</option>
+              <option value="C" ${q.type === "C" ? "selected" : ""}>${t.typeShort.C}</option>
+            </select>
+          </div>
+          <textarea class="field-textarea" id="quote-zh-${idx}" placeholder="${t.quoteZhPlaceholder}">${escapeHtml(q.zh || "")}</textarea>
+          <textarea class="field-textarea" id="quote-en-${idx}" style="min-height:48px;" placeholder="${t.quoteEnPlaceholder}">${escapeHtml(q.en || "")}</textarea>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function collectAndSaveModalData() {
+      const updated = {
+        className: document.getElementById("input-class-name").value.trim(),
+        formUrl: document.getElementById("input-form-url").value.trim(),
+        counts: {
+          A: Math.max(0, parseInt(document.getElementById("input-count-a").value, 10) || 0),
+          B: Math.max(0, parseInt(document.getElementById("input-count-b").value, 10) || 0),
+          C: Math.max(0, parseInt(document.getElementById("input-count-c").value, 10) || 0)
+        },
+        quotes: [0, 1, 2].map(idx => ({
+          type: document.getElementById(`quote-type-${idx}`).value,
+          zh: document.getElementById(`quote-zh-${idx}`).value.trim(),
+          en: document.getElementById(`quote-en-${idx}`).value.trim()
+        }))
+      };
+
+      const savedOk = saveTeacherData(updated);
+      closeTeacherModal();
+
+      if (state.currentView === "dashboard") {
+        renderDashboard(true);
+      }
+      if (savedOk) {
+        showToast(UI_TEXT[state.lang].toastSaved);
+      }
+    }
+
+    /* ==========================================================================
+       9. Toast Notification & Subtle Rain Canvas Animation
+       ========================================================================== */
+    function showToast(message) {
+      const toastEl = document.getElementById("toast");
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 3200);
+    }
+
+    function initRainCanvas() {
+      try {
+        const canvas = document.getElementById("rain-canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        let width = (canvas.width = window.innerWidth);
+        let height = (canvas.height = window.innerHeight);
+
+        const dropCount = Math.min(75, Math.floor(width / 18));
+        const drops = Array.from({ length: dropCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          len: 12 + Math.random() * 18,
+          speed: 3.5 + Math.random() * 4.5,
+          alpha: 0.08 + Math.random() * 0.22
+        }));
+
+        window.addEventListener("resize", () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        });
+
+        function animate() {
+          ctx.clearRect(0, 0, width, height);
+          ctx.lineCap = "round";
+          for (let i = 0; i < drops.length; i++) {
+            const d = drops[i];
+            ctx.strokeStyle = `rgba(186, 230, 253, ${d.alpha})`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - 2.2, d.y + d.len);
+            ctx.stroke();
+
+            d.y += d.speed;
+            d.x -= 0.45;
+            if (d.y > height + 20) {
+              d.y = -20;
+              d.x = Math.random() * (width + 40);
+            }
+          }
+          requestAnimationFrame(animate);
+        }
+        animate();
+      } catch (e) {
+        // Safely ignore if canvas unavailable
+      }
+    }
+
+    /* ==========================================================================
+       10. Event Bindings & Bootstrap
+       ========================================================================== */
+    function bindEvents() {
+      // Home button
+      document.getElementById("btn-home").addEventListener("click", () => {
+        switchView("cover");
+      });
+
+      // Language Toggle (NCS Support)
+      const langToggle = document.getElementById("btn-lang-toggle");
+      const toggleLang = () => {
+        state.lang = state.lang === "zh" ? "en" : "zh";
+        applyStaticTranslations();
+        if (document.getElementById("teacher-modal").classList.contains("open")) {
+          populateTeacherModal(state.teacherData);
+        }
+      };
+      langToggle.addEventListener("click", toggleLang);
+      langToggle.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleLang();
+        }
+      });
+
+      // Role Selector (Dad / Mom)
+      document.querySelectorAll(".role-pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          state.role = pill.dataset.role;
+          document.querySelectorAll(".role-pill").forEach(p => p.classList.toggle("active", p === pill));
+        });
+      });
+
+      // Cover Start Button
+      document.getElementById("btn-start-story").addEventListener("click", startStory);
+
+      // Click dialogue text to skip typewriter animation instantly
+      document.getElementById("dialogue-text").addEventListener("click", () => {
+        const el = document.getElementById("dialogue-text");
+        if (typingTimer && el.dataset.fullText) {
+          clearInterval(typingTimer);
+          typingTimer = null;
+          el.innerHTML = escapeHtml(el.dataset.fullText).replace(/\n/g, "<br>");
+        }
+      });
+
+      // Next Step Button
+      document.getElementById("btn-next-step").addEventListener("click", handleNextStep);
+
+      // Result Page: Open Google Form (15s submission)
+      document.getElementById("btn-open-form").addEventListener("click", () => {
+        const url = (state.teacherData?.formUrl || "").trim();
+        if (!url) {
+          showToast(UI_TEXT[state.lang].toastNoForm);
+          return;
+        }
+        const safeUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+        window.open(safeUrl, "_blank", "noopener,noreferrer");
+      });
+
+      // Result Page: Replay
+      document.getElementById("btn-replay-story").addEventListener("click", startStory);
+
+      // Result Page: Direct Jump to Class Dashboard
+      document.getElementById("btn-goto-dashboard").addEventListener("click", () => {
+        switchView("dashboard");
+        renderDashboard(true);
+      });
+
+      // Dashboard Footer Actions
+      document.getElementById("btn-dash-back-story").addEventListener("click", () => {
+        switchView("cover");
+      });
+      document.getElementById("btn-dash-edit").addEventListener("click", openTeacherModal);
+
+      // Teacher Modal Controls
+      document.getElementById("btn-teacher-modal").addEventListener("click", openTeacherModal);
+      document.getElementById("btn-close-modal").addEventListener("click", closeTeacherModal);
+      document.getElementById("btn-cancel-modal").addEventListener("click", closeTeacherModal);
+      document.getElementById("btn-save-teacher-data").addEventListener("click", collectAndSaveModalData);
+
+      document.getElementById("btn-modal-jump-dash").addEventListener("click", () => {
+        closeTeacherModal();
+        switchView("dashboard");
+        renderDashboard(true);
+      });
+
+      document.getElementById("btn-reset-demo").addEventListener("click", () => {
+        populateTeacherModal(cloneDefaultData());
+        showToast(UI_TEXT[state.lang].toastReset);
+      });
+
+      // Click backdrop to close modal
+      document.getElementById("teacher-modal").addEventListener("click", e => {
+        if (e.target.id === "teacher-modal") closeTeacherModal();
+      });
+    }
+
+    function initApp() {
+      state.teacherData = loadTeacherData();
+      document.getElementById("cover-svg-container").innerHTML = renderSceneSVG("cover");
+      applyStaticTranslations();
+      bindEvents();
+      initRainCanvas();
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
